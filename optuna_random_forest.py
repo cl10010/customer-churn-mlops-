@@ -34,7 +34,7 @@ def objective(trial):
 
         # Validation
         y_pred = model.predict(X_val)
-        y_proba = model.predict_proba(X_val)[:, 1]  # Pour l'affichage des courbes roc/auc
+        y_proba = model.predict_proba(X_val)  # ROC 2 colonnes : [:, 0] = classe 0, [:, 1] = classe 1
 
         # Calculer metriques d'evaluation
         metriques = {
@@ -42,7 +42,7 @@ def objective(trial):
             "precision": precision_score(y_val, y_pred),
             "recall": recall_score(y_val, y_pred),
             "f1_score": f1_score(y_val, y_pred),
-            "roc_auc": roc_auc_score(y_val, y_proba),
+            "roc_auc": roc_auc_score(y_val, y_proba[:, 1]),
         }
 
         # Enregistrement dans mlflow
@@ -51,12 +51,14 @@ def objective(trial):
         mlflow.sklearn.log_model(model, name="random_forest_model",skops_trusted_types=["sklearn.tree._tree.Tree"],)
 
         # Création et sauvegarde des artefacts
-        ConfusionMatrixDisplay.from_predictions(y_val, y_pred)
+        ConfusionMatrixDisplay.from_predictions(y_val, y_pred,display_labels=["non_churn", "churn"])
         plt.savefig("confusion_matrix.png")
         plt.close()
         mlflow.log_artifact("confusion_matrix.png")
 
-        RocCurveDisplay.from_predictions(y_val, y_proba)
+        fig, ax = plt.subplots()
+        RocCurveDisplay.from_predictions(y_val == 0, y_proba[:, 0], name="non_churn (classe 0)",ax=ax)
+        RocCurveDisplay.from_predictions(y_val == 1, y_proba[:, 1], name="churn (classe 1)",ax=ax)
         plt.savefig("roc_curve.png")
         plt.close()
         mlflow.log_artifact("roc_curve.png")
@@ -79,3 +81,6 @@ with mlflow.start_run(run_name="study_RandomForest") as run:
 
     if best_run_id := study.best_trial.user_attrs.get("run_id"):
         mlflow.log_param("best_child_run_id", best_run_id)
+        
+print("Meilleurs hyperparamètres :", study.best_params)
+print("Meilleur F1-score :", study.best_value)
