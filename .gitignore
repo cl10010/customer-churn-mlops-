@@ -230,3 +230,8 @@ mlflow.db
 # Dataset (chacune le tÃ©lÃ©charge sur Kaggle)
 data/
 data/
+
+# Fichiers g‚n‚r‚s (images des trials, modŠles, sorties Claude)
+*.png
+*.keras
+Claude outputs/
